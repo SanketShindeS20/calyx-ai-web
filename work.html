@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Systems - Calyx AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  /* --- 1. THEME ENGINE --- */
+  :root {
+    --bg-color: #030406;
+    --text-main: #ffffff;
+    --text-read: rgba(255, 255, 255, 0.85);
+    --text-muted: rgba(255, 255, 255, 0.5);
+    --text-sub: rgba(255, 255, 255, 0.3);
+    
+    --nav-bg: rgba(255, 255, 255, 0.02);
+    --nav-border: rgba(255, 255, 255, 0.05);
+    
+    --glass-bg: rgba(255, 255, 255, 0.02);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --card-bg: rgba(255, 255, 255, 0.03);
+    
+    --vignette: radial-gradient(circle at 50% 50%, transparent 10%, #010203 100%);
+    --gradient-text: linear-gradient(to bottom right, #ffffff 20%, #e0e0e0 50%, #8a8a8a 100%);
+    
+    /* Dynamic Global Accent (Updates via JS on scroll) */
+    --active-accent: #ffffff;
+    --active-glow: rgba(255, 255, 255, 0.1);
+  }
+
+  body.light-mode {
+    --bg-color: #f0f0f3; --text-main: #0a0a0a; --text-read: rgba(0, 0, 0, 0.8);
+    --text-muted: rgba(0, 0, 0, 0.6); --text-sub: rgba(0, 0, 0, 0.4);
+    --nav-bg: rgba(255, 255, 255, 0.8); --nav-border: rgba(0, 0, 0, 0.05);
+    --glass-bg: rgba(255, 255, 255, 0.6); --glass-border: rgba(0, 0, 0, 0.1);
+    --card-bg: rgba(255, 255, 255, 0.4);
+    --vignette: radial-gradient(circle at 50% 50%, transparent 10%, rgba(200, 205, 210, 0.3) 100%);
+    --gradient-text: linear-gradient(to bottom right, #0a0a0a 30%, #555555 100%);
+  }
+
+  * { box-sizing: border-box; }
+  body, html { margin: 0; padding: 0; width: 100%; min-height: 100vh; background-color: var(--bg-color); font-family: 'Inter', sans-serif; color: var(--text-main); transition: background-color 0.4s ease, color 0.4s ease; cursor: none; scroll-behavior: smooth;}
+  
+  /* --- COSMIC NOISE CANVAS --- */
+  .noise-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    opacity: 0.05; mix-blend-mode: overlay;
+  }
+  body.light-mode .noise-overlay { opacity: 0.08; mix-blend-mode: multiply; }
+
+  /* --- QUANTUM LENS CURSOR --- */
+  body.custom-cursor-active, body.custom-cursor-active * { cursor: none !important; }
+  .quantum-cursor {
+    position: fixed; top: 0; left: 0; width: 20px; height: 20px;
+    border: 1px solid var(--text-main); border-radius: 50%;
+    pointer-events: none; z-index: 10000;
+    mix-blend-mode: difference; background: white;
+    transform: translate(-50%, -50%);
+    transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1), height 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s;
+    will-change: transform; display: none;
+    display: flex; justify-content: center; align-items: center; opacity: 0;
+  }
+  .quantum-cursor.active { opacity: 1; }
+  @media (pointer: fine) { .quantum-cursor { display: flex; } }
+
+  /* --- FIXED AMBIENT CANVAS --- */
+  .fixed-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  #ambient-canvas { opacity: 0; animation: fadeIn 3s ease-out 0.5s forwards; transition: filter 1s ease; }
+  .vignette { background: var(--vignette); width: 100%; height: 100%; position: absolute; top: 0; left: 0; transition: background 0.4s ease; pointer-events: none;}
+  
+  /* Dynamic Background Glow based on active card */
+  .bg-glow { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80vw; height: 80vh; background: radial-gradient(circle, var(--active-glow) 0%, transparent 70%); z-index: 0; pointer-events: none; transition: background 1s ease; opacity: 0.5;}
+
+  /* --- NAVIGATION --- */
+  .nav-bar { position: fixed; top: 30px; left: 50%; transform: translateX(-50%); width: auto; min-width: 450px; max-width: 90%; padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; z-index: 100; background: var(--nav-bg); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid var(--nav-border); border-radius: 50px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); opacity: 0; animation: slideDown 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s forwards; transition: background 0.4s ease, border-color 0.4s ease; }
+  .menu-group { display: flex; gap: 30px; align-items: center; }
+  .menu-item { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); text-decoration: none; transition: all 0.3s; font-weight: 500; white-space: nowrap; }
+  .menu-item:hover, .menu-item.active { color: var(--text-main); }
+  .theme-toggle { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-main); transition: transform 0.3s ease; flex-shrink: 0; }
+  .theme-toggle:hover { transform: rotate(15deg); }
+  .theme-icon { width: 18px; height: 18px; fill: currentColor; }
+
+  /* --- HEADER --- */
+  .header-container { position: relative; z-index: 10; width: 100%; padding: 150px 5% 80px 5%; text-align: center; opacity: 0; animation: fadeUp 1s ease 0.3s forwards;}
+  .w-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 4px; color: var(--text-sub); border: 1px solid rgba(255,255,255,0.05); padding: 8px 18px; border-radius: 50px; margin-bottom: 20px; backdrop-filter: blur(10px);}
+  .w-title { font-family: 'Playfair Display', serif; font-size: clamp(40px, 8vw, 80px); font-weight: 400; font-style: italic; margin: 0 0 15px 0; letter-spacing: -2px; color: var(--text-main); text-shadow: 0 10px 30px rgba(0,0,0,0.5);}
+  .w-subtitle { font-size: 16px; color: var(--text-muted); letter-spacing: 1px; font-weight: 300; max-width: 600px; margin: 0 auto;}
+
+  /* --- THE COMMAND CENTER LAYOUT --- */
+  .command-center { position: relative; z-index: 10; width: 100%; max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 300px 1fr; gap: 60px; padding: 0 5% 100px 5%; align-items: start;}
+
+  /* LEFT: Sticky Index */
+  .sidebar-index { position: sticky; top: 150px; display: flex; flex-direction: column; gap: 30px; }
+  .index-item { display: flex; align-items: center; gap: 15px; color: var(--text-sub); transition: all 0.4s ease; opacity: 0.5;}
+  .index-num { font-family: 'Inter', monospace; font-size: 12px; font-weight: 600; letter-spacing: 2px;}
+  .index-name { font-size: 16px; font-weight: 400; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap;}
+  .index-line { height: 1px; width: 0px; background: var(--active-accent); transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.4s ease; }
+  
+  /* Active State for Index */
+  .index-item.active { color: var(--text-main); opacity: 1; transform: translateX(10px);}
+  body.light-mode .index-item.active { color: #000; }
+  .index-item.active .index-num { color: var(--active-accent); }
+  .index-item.active .index-line { width: 40px; }
+
+  /* RIGHT: Scrollable System Cards */
+  .systems-feed { display: flex; flex-direction: column; gap: 100px; width: 100%;}
+  
+  .system-card { width: 100%; background: var(--card-bg); border: 1px solid var(--glass-border); border-radius: 24px; padding: 60px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); display: flex; flex-direction: column; position: relative; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.2); transition: transform 0.4s ease, box-shadow 0.4s ease;}
+  body.light-mode .system-card { box-shadow: 0 20px 40px rgba(0,0,0,0.05); }
+  
+  /* Subdued background visual per card */
+  .card-bg-visual { position: absolute; top: 0; right: 0; width: 60%; height: 100%; object-fit: cover; z-index: -1; opacity: 0.15; -webkit-mask-image: linear-gradient(to left, black 0%, transparent 100%); mask-image: linear-gradient(to left, black 0%, transparent 100%); filter: grayscale(100%) contrast(1.2); transition: all 0.5s ease;}
+  
+  .sys-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 30px; margin-bottom: 40px;}
+  .sys-badge { font-size: 11px; text-transform: uppercase; letter-spacing: 3px; font-weight: 600; color: var(--card-accent);}
+  .sys-status { font-family: 'Inter', monospace; font-size: 10px; color: var(--text-sub); display: flex; align-items: center; gap: 8px;}
+  .sys-status::before { content: ''; width: 6px; height: 6px; background: var(--card-accent); border-radius: 50%; box-shadow: 0 0 8px var(--card-accent); display: block;}
+
+  .sys-title { font-family: 'Playfair Display', serif; font-size: clamp(32px, 5vw, 56px); font-weight: 400; font-style: italic; color: var(--text-main); margin: 0 0 20px 0; line-height: 1.1; letter-spacing: -1px;}
+  body.light-mode .sys-title { color: #000; }
+  .sys-desc { font-size: 16px; color: var(--text-read); line-height: 1.6; margin: 0; font-weight: 300; max-width: 80%;}
+
+  .sys-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin: 50px 0; }
+  .metric-box { display: flex; flex-direction: column; gap: 8px; }
+  .m-val { font-size: 32px; font-weight: 300; color: var(--text-main); letter-spacing: -1px;}
+  body.light-mode .m-val { color: #000; }
+  .m-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); font-weight: 500;}
+
+  .sys-action { align-self: flex-start; padding: 16px 36px; border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 50px; text-transform: uppercase; letter-spacing: 3px; font-size: 11px; font-weight: 500; text-decoration: none; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); background: rgba(255,255,255,0.02);}
+  .sys-action:hover { background: var(--card-accent); border-color: var(--card-accent); color: #000; box-shadow: 0 10px 20px -5px var(--card-accent);}
+  body.light-mode .sys-action { color: #000; border-color: rgba(0,0,0,0.2); }
+
+  /* Card Hover Interaction */
+  @media (hover: hover) and (pointer: fine) {
+    .system-card:hover { transform: translateY(-5px); border-color: rgba(255,255,255,0.1); box-shadow: 0 40px 80px rgba(0,0,0,0.4);}
+    .system-card:hover .card-bg-visual { opacity: 0.4; filter: grayscale(0%) contrast(1.2);}
+    body.light-mode .system-card:hover { border-color: rgba(0,0,0,0.2); }
+  }
+
+  /* --- FOOTER --- */
+  .section-footer { position: relative; z-index: 20; width: 100%; padding: 60px 5% 30px 5%; border-top: 1px solid var(--glass-border); font-size: 12px; color: var(--text-sub); background: var(--bg-color); margin-top: auto;}
+  .footer-bottom { display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 2px;}
+  .social-link { color: var(--text-main); text-decoration: none; font-weight: 500; transition: color 0.3s; }
+  .social-link:hover { color: var(--text-muted); }
+
+  /* Animations */
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes slideDown { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* --- MOBILE RESPONSIVE OVERRIDES --- */
+  @media (max-width: 1024px) {
+    .command-center { grid-template-columns: 200px 1fr; gap: 40px; }
+    .system-card { padding: 40px; }
+    .sys-metrics { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 900px) {
+    .nav-bar { width: 90%; min-width: 0 !important; padding: 12px 20px; top: 15px;}
+    .menu-group { gap: 15px; }
+    
+    .w-title { font-size: 48px; }
+    
+    /* Disable Sticky Sidebar on Mobile - Stack it instead */
+    .command-center { grid-template-columns: 1fr; padding-top: 0;}
+    .sidebar-index { position: relative; top: 0; flex-direction: row; overflow-x: auto; padding-bottom: 20px; border-bottom: 1px solid var(--glass-border); margin-bottom: 40px; scrollbar-width: none;}
+    .sidebar-index::-webkit-scrollbar { display: none; }
+    .index-item { opacity: 0.7; }
+    .index-item.active { transform: translateX(0); }
+    .index-line { display: none; } /* Hide the connecting line on mobile horizontal scroll */
+    
+    .sys-title { font-size: 36px; }
+    .sys-desc { max-width: 100%; }
+    .card-bg-visual { width: 100%; height: 50%; top: auto; bottom: 0; -webkit-mask-image: linear-gradient(to top, black 0%, transparent 100%); mask-image: linear-gradient(to top, black 0%, transparent 100%);}
+    
+    .footer-bottom { flex-direction: column; gap: 20px; text-align: center; }
+  }
+  @media (max-width: 500px) {
+    .nav-bar { width: 95%; padding: 10px; border-radius: 30px; }
+    .menu-group { gap: 8px; }
+    .menu-item { font-size: 9px; letter-spacing: 0px; padding: 0 2px; }
+    .theme-toggle { width: 16px; height: 16px; margin-left: 2px; }
+    
+    .system-card { padding: 30px 20px; }
+    .sys-metrics { grid-template-columns: 1fr; gap: 20px;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="noise-overlay"></div>
+  <div class="bg-glow"></div>
+  <div class="quantum-cursor" id="q-cursor"></div>
+
+  <div class="fixed-layer">
+    <canvas id="ambient-canvas"></canvas>
+    <div class="vignette"></div>
+  </div>
+
+  <nav class="nav-bar">
+    <div class="menu-group">
+      <a href="index.html" class="menu-item">Home</a>
+      <a href="work.html" class="menu-item active">Work</a>
+      <a href="about.html" class="menu-item">About</a>
+      <a href="contact.html" class="menu-item">Contact</a>
+    </div>
+    <div class="theme-toggle" id="theme-btn" title="Toggle Light/Dark Mode">
+      <svg class="theme-icon" viewBox="0 0 24 24">
+        <path d="M12 2a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 18a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1zm10-9a1 1 0 0 1-1 1h-2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zM5 12a1 1 0 0 1-1 1H2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zm14.24-6.36a1 1 0 0 1 0 1.42l-1.42 1.42a1 1 0 1 1-1.42-1.42l1.42-1.42a1 1 0 0 1 1.42 0zM7.6 17.8a1 1 0 0 1 0 1.42l-1.42 1.42a1 1 0 0 1-1.42-1.42l1.42-1.42a1 1 0 0 1 1.42 0zm11.66 1.3a1 1 0 0 1-1.42 0l-1.42-1.42a1 1 0 0 1 1.42-1.42l1.42 1.42a1 1 0 0 1 0 1.42zM6.18 4.76a1 1 0 0 1 1.42 0l1.42 1.42a1 1 0 0 1-1.42 1.42L6.18 6.18a1 1 0 0 1 0-1.42zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/>
+      </svg>
+    </div>
+  </nav>
+
+  <header class="header-container">
+    <div class="w-badge"><span></span> System Architecture</div>
+    <h1 class="w-title">Execution, Distilled.</h1>
+    <p class="w-subtitle">Proprietary intelligence engines built to scale enterprise operations.</p>
+  </header>
+
+  <main class="command-center">
+    
+    <aside class="sidebar-index">
+      <div class="index-item active" data-target="sys-oasis">
+        <span class="index-num">01</span>
+        <div class="index-line"></div>
+        <span class="index-name">O.A.S.I.S.</span>
+      </div>
+      <div class="index-item" data-target="sys-npis">
+        <span class="index-num">02</span>
+        <div class="index-line"></div>
+        <span class="index-name">N.P.I.S.</span>
+      </div>
+      <div class="index-item" data-target="sys-web">
+        <span class="index-num">03</span>
+        <div class="index-line"></div>
+        <span class="index-name">Web Ecosystems</span>
+      </div>
+      <div class="index-item" data-target="sys-auto">
+        <span class="index-num">04</span>
+        <div class="index-line"></div>
+        <span class="index-name">Neural Automation</span>
+      </div>
+    </aside>
+
+    <div class="systems-feed">
+      
+      <article class="system-card" id="sys-oasis" style="--card-accent: #fbbf24;">
+        <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1200&auto=format&fit=crop" class="card-bg-visual" alt="Network">
+        <div class="sys-header">
+          <span class="sys-badge">Digital Agencies</span>
+          <span class="sys-status">ONLINE</span>
+        </div>
+        <h2 class="sys-title">Omnichannel Autonomous Sales & Intelligence Suite</h2>
+        <p class="sys-desc">An autonomous ecosystem designed to eliminate human latency in the sales pipeline. O.A.S.I.S. engages, qualifies, and converts leads across multiple channels simultaneously using adaptive conversational AI.</p>
+        
+        <div class="sys-metrics">
+          <div class="metric-box"><span class="m-val">< 0.1s</span><span class="m-lbl">Response Latency</span></div>
+          <div class="metric-box"><span class="m-val">24/7</span><span class="m-lbl">System Uptime</span></div>
+          <div class="metric-box"><span class="m-val">Multi</span><span class="m-lbl">Channel Routing</span></div>
+        </div>
+        
+        <a href="contact.html" class="sys-action">Initiate Integration</a>
+      </article>
+
+      <article class="system-card" id="sys-npis" style="--card-accent: #4ade80;">
+        <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1200&auto=format&fit=crop" class="card-bg-visual" alt="Data">
+        <div class="sys-header">
+          <span class="sys-badge">Enterprise Data</span>
+          <span class="sys-status">ONLINE</span>
+        </div>
+        <h2 class="sys-title">Neural Performance & Intelligence System</h2>
+        <p class="sys-desc">Raw analytics are useless without context. N.P.I.S. synthesizes fragmented enterprise data in real-time, translating complex metrics into actionable, strategic foresight through an organic reporting interface.</p>
+        
+        <div class="sys-metrics">
+          <div class="metric-box"><span class="m-val">Live</span><span class="m-lbl">Processing</span></div>
+          <div class="metric-box"><span class="m-val">Zero</span><span class="m-lbl">Data Loss</span></div>
+          <div class="metric-box"><span class="m-val">Custom</span><span class="m-lbl">Dashboards</span></div>
+        </div>
+        
+        <a href="contact.html" class="sys-action">Deploy Framework</a>
+      </article>
+
+      <article class="system-card" id="sys-web" style="--card-accent: #3b82f6;">
+        <img src="https://images.unsplash.com/photo-1614729939124-032f0b56c9ce?q=80&w=1200&auto=format&fit=crop" class="card-bg-visual" alt="Web Design">
+        <div class="sys-header">
+          <span class="sys-badge">Global Markets</span>
+          <span class="sys-status">ONLINE</span>
+        </div>
+        <h2 class="sys-title">Immersive Web Architecture</h2>
+        <p class="sys-desc">We do not build websites; we build digital entities. Millisecond load times paired with award-winning, WebGL-integrated interfaces that breathe, respond, and command absolute authority in your market.</p>
+        
+        <div class="sys-metrics">
+          <div class="metric-box"><span class="m-val">99+</span><span class="m-lbl">Lighthouse Score</span></div>
+          <div class="metric-box"><span class="m-val">WebGL</span><span class="m-lbl">Integration</span></div>
+          <div class="metric-box"><span class="m-val">100%</span><span class="m-lbl">Bespoke UI</span></div>
+        </div>
+        
+        <a href="contact.html" class="sys-action">Architect Platform</a>
+      </article>
+
+      <article class="system-card" id="sys-auto" style="--card-accent: #a855f7;">
+        <img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?q=80&w=1200&auto=format&fit=crop" class="card-bg-visual" alt="AI">
+        <div class="sys-header">
+          <span class="sys-badge">B2B Scaling</span>
+          <span class="sys-status">ONLINE</span>
+        </div>
+        <h2 class="sys-title">Cognitive Automation Models</h2>
+        <p class="sys-desc">Replacing rigid, manual workflows with neural plasticity. We integrate custom Large Language Models (LLMs) directly into your infrastructure to automate tedious tasks and unlock infinite scale.</p>
+        
+        <div class="sys-metrics">
+          <div class="metric-box"><span class="m-val">Custom</span><span class="m-lbl">LLM Tuning</span></div>
+          <div class="metric-box"><span class="m-val">API</span><span class="m-lbl">Connectivity</span></div>
+          <div class="metric-box"><span class="m-val">∞</span><span class="m-lbl">Scale Potential</span></div>
+        </div>
+        
+        <a href="contact.html" class="sys-action">Initiate Consult</a>
+      </article>
+
+    </div>
+  </main>
+
+  <footer class="section-footer">
+    <div class="footer-grid">
+      <div class="footer-brand"><h4>Calyx AI</h4><p>Pioneering the next generation of digital interfaces.</p></div>
+      <div class="footer-col"><h5>Sitemap</h5>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="work.html">Work</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </div>
+      <div class="footer-col"><h5>Socials</h5>
+        <ul>
+          <li><a href="#">LinkedIn</a></li>
+          <li><a href="#">Twitter</a></li>
+        </ul>
+      </div>
+      <div class="footer-col"><h5>System</h5>
+        <ul>
+          <li><a href="contact.html">Initiate Protocol</a></li>
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Calyx AI. Sanket Shinde.</span>
+      <div class="social-icons"><a href="mailto:founder@calyxai.com" class="social-link">founder@calyxai.com</a></div>
+    </div>
+  </footer>
+
+<script>
+// --- QUANTUM LENS CURSOR ---
+const cursor = document.getElementById('q-cursor');
+const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+if (!isTouchDevice && cursor) {
+  let mouseX = window.innerWidth / 2; let mouseY = window.innerHeight / 2;
+  let cursorX = mouseX; let cursorY = mouseY;
+  let cursorInitialized = false;
+  
+  window.addEventListener('mousemove', (e) => { 
+    mouseX = e.clientX; mouseY = e.clientY; 
+    if(!cursorInitialized) {
+        document.body.classList.add('custom-cursor-active');
+        cursor.classList.add('active');
+        cursorX = mouseX; cursorY = mouseY;
+        renderCursor();
+        cursorInitialized = true;
+    }
+  });
+  
+  document.querySelectorAll('a, button, .menu-item').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.style.width = '60px'; cursor.style.height = '60px'; cursor.style.background = 'transparent'; cursor.style.borderWidth = '2px';});
+    el.addEventListener('mouseleave', () => { cursor.style.width = '20px'; cursor.style.height = '20px'; cursor.style.background = 'white'; cursor.style.borderWidth = '1px';});
+  });
+
+  function renderCursor() {
+    cursorX += (mouseX - cursorX) * 0.15; 
+    cursorY += (mouseY - cursorY) * 0.15;
+    cursor.style.transform = `translate(${cursorX}px, ${cursorY}px)`;
+    requestAnimationFrame(renderCursor);
+  }
+}
+
+// --- THEME TOGGLE LOGIC ---
+const themeBtn = document.getElementById('theme-btn');
+themeBtn.addEventListener('click', () => { 
+  document.body.classList.toggle('light-mode'); 
+});
+
+// --- AMBIENT BACKGROUND CANVAS ---
+// Creates a gentle, moving connection field that reacts to scroll color changes
+const canvas = document.getElementById('ambient-canvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+let particles = [];
+
+function initCanvas() {
+  width = window.innerWidth; height = window.innerHeight;
+  canvas.width = width; canvas.height = height;
+  particles = [];
+  for(let i=0; i<50; i++) {
+      particles.push({
+          x: Math.random() * width, y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5,
+          size: Math.random() * 2
+      });
+  }
+}
+window.addEventListener('resize', initCanvas);
+initCanvas();
+
+function loopCanvas() {
+  ctx.clearRect(0, 0, width, height);
+  const isLightMode = document.body.classList.contains('light-mode');
+  
+  // Use current active accent color for particles
+  let accentHex = getComputedStyle(document.documentElement).getPropertyValue('--active-accent').trim();
+  if(!accentHex || accentHex === '#ffffff') accentHex = isLightMode ? '#000000' : '#ffffff';
+  
+  ctx.fillStyle = accentHex;
+  ctx.strokeStyle = accentHex;
+  
+  particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if(p.x < 0 || p.x > width) p.vx *= -1;
+      if(p.y < 0 || p.y > height) p.vy *= -1;
+      
+      ctx.globalAlpha = 0.3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+  });
+
+  ctx.lineWidth = 0.5;
+  for(let i=0; i<particles.length; i++) {
+      for(let j=i+1; j<particles.length; j++) {
+          let dx = particles[i].x - particles[j].x;
+          let dy = particles[i].y - particles[j].y;
+          let dist = Math.sqrt(dx*dx + dy*dy);
+          if(dist < 150) {
+              ctx.globalAlpha = (1 - dist/150) * 0.15;
+              ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y); ctx.lineTo(particles[j].x, particles[j].y); ctx.stroke();
+          }
+      }
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(loopCanvas);
+}
+loopCanvas();
+
+// --- SCROLL SPY LOGIC (COMMAND CENTER) ---
+const systemCards = document.querySelectorAll('.system-card');
+const indexItems = document.querySelectorAll('.index-item');
+
+// Set up Intersection Observer to track which card is in view
+const observerOptions = {
+  root: null,
+  rootMargin: '-30% 0px -40% 0px', // Trigger when card enters the middle of screen
+  threshold: 0
+};
+
+const cardObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const activeId = entry.target.getAttribute('id');
+      const activeColor = entry.target.style.getPropertyValue('--card-accent').trim();
+      
+      // Update Global CSS Variables for Glow and Accent
+      document.documentElement.style.setProperty('--active-accent', activeColor);
+      
+      // Convert HEX to RGBA for the background glow
+      let r = 255, g = 255, b = 255;
+      if(activeColor.startsWith('#')) {
+          let hex = activeColor.replace('#', '');
+          if(hex.length === 6) {
+              r = parseInt(hex.substring(0,2), 16);
+              g = parseInt(hex.substring(2,4), 16);
+              b = parseInt(hex.substring(4,6), 16);
+          }
+      }
+      document.documentElement.style.setProperty('--active-glow', `rgba(${r}, ${g}, ${b}, 0.08)`);
+
+      // Update Left Index UI
+      indexItems.forEach(item => {
+        if (item.getAttribute('data-target') === activeId) {
+          item.classList.add('active');
+          // Scroll index item into view if on mobile horizontal scroll
+          if(window.innerWidth <= 900) {
+              item.scrollIntoView({behavior: "smooth", inline: "center"});
+          }
+        } else {
+          item.classList.remove('active');
+        }
+      });
+    }
+  });
+}, observerOptions);
+
+systemCards.forEach(card => cardObserver.observe(card));
+
+// Optional: Click on index item to scroll to card
+indexItems.forEach(item => {
+    item.addEventListener('click', () => {
+        const targetId = item.getAttribute('data-target');
+        const targetCard = document.getElementById(targetId);
+        if(targetCard) {
+            // Offset for sticky header/nav
+            const yOffset = -150; 
+            const y = targetCard.getBoundingClientRect().top + window.pageYOffset + yOffset;
+            window.scrollTo({top: y, behavior: 'smooth'});
+        }
+    });
+});
+
+</script>
+</body>
+</html>

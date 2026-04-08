@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ethos - Calyx AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  /* --- 1. THEME ENGINE --- */
+  :root {
+    --bg-color: #030406;
+    --text-main: #ffffff;
+    --text-read: rgba(255, 255, 255, 0.85);
+    --text-muted: rgba(255, 255, 255, 0.5);
+    --text-sub: rgba(255, 255, 255, 0.3);
+    
+    --nav-bg: rgba(255, 255, 255, 0.02);
+    --nav-border: rgba(255, 255, 255, 0.05);
+    
+    --glass-bg: rgba(255, 255, 255, 0.02);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --card-bg: rgba(255, 255, 255, 0.015);
+    
+    --vignette: radial-gradient(circle at 50% 50%, transparent 10%, #010203 100%);
+    
+    /* A touch of cosmic gold mixed with silver for the gradients */
+    --gradient-text: linear-gradient(to bottom right, #ffffff 20%, #e0e0e0 50%, #8a8a8a 100%);
+    --gradient-gold: linear-gradient(to right, #fbbf24, #f59e0b);
+  }
+
+  body.light-mode {
+    --bg-color: #f0f0f3; 
+    --text-main: #0a0a0a; 
+    --text-read: rgba(0, 0, 0, 0.8);
+    --text-muted: rgba(0, 0, 0, 0.6);
+    --text-sub: rgba(0, 0, 0, 0.4);
+    
+    --nav-bg: rgba(255, 255, 255, 0.8);
+    --nav-border: rgba(0, 0, 0, 0.05);
+    
+    --glass-bg: rgba(255, 255, 255, 0.6);
+    --glass-border: rgba(0, 0, 0, 0.1);
+    --card-bg: rgba(255, 255, 255, 0.6);
+    
+    --vignette: radial-gradient(circle at 50% 50%, transparent 10%, rgba(200, 205, 210, 0.3) 100%);
+    --gradient-text: linear-gradient(to bottom right, #0a0a0a 30%, #555555 100%);
+  }
+
+  * { box-sizing: border-box; }
+  body, html { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background-color: var(--bg-color); font-family: 'Inter', sans-serif; color: var(--text-main); transition: background-color 0.4s ease, color 0.4s ease; scroll-behavior: smooth; cursor: none;}
+  
+  /* --- THE COSMIC NOISE CANVAS --- */
+  .noise-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    opacity: 0.05; mix-blend-mode: overlay;
+  }
+  body.light-mode .noise-overlay { opacity: 0.08; mix-blend-mode: multiply; }
+
+  /* --- QUANTUM LENS CURSOR --- */
+  body, a, button, .menu-item { cursor: none !important; }
+  .quantum-cursor {
+    position: fixed; top: 0; left: 0; width: 20px; height: 20px;
+    border: 1px solid var(--text-main); border-radius: 50%;
+    pointer-events: none; z-index: 10000;
+    mix-blend-mode: difference; background: white;
+    transform: translate(-50%, -50%);
+    transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1), height 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s;
+    will-change: transform; display: none;
+  }
+  @media (pointer: fine) { .quantum-cursor { display: block; } }
+
+  /* --- FIXED LAYERS (THE LOOM CANVAS) --- */
+  .fixed-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  #loom-canvas { opacity: 0; animation: fadeIn 3s ease-out 0.5s forwards; }
+  .vignette { background: var(--vignette); width: 100%; height: 100%; position: absolute; top: 0; left: 0; transition: background 0.4s ease; pointer-events: none;}
+
+  /* --- NAVIGATION --- */
+  .nav-bar { position: fixed; top: 30px; left: 50%; transform: translateX(-50%); width: auto; min-width: 450px; max-width: 90%; padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; z-index: 100; background: var(--nav-bg); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid var(--nav-border); border-radius: 50px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); opacity: 0; animation: slideDown 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s forwards; transition: background 0.4s ease, border-color 0.4s ease; }
+  .menu-group { display: flex; gap: 30px; align-items: center; }
+  .menu-item { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); text-decoration: none; transition: all 0.3s; font-weight: 500; white-space: nowrap; }
+  .menu-item:hover, .menu-item.active { color: var(--text-main); }
+  .theme-toggle { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-main); transition: transform 0.3s ease; flex-shrink: 0; }
+  .theme-toggle:hover { transform: rotate(15deg); }
+  .theme-icon { width: 18px; height: 18px; fill: currentColor; }
+
+  /* --- Premium Section Headers --- */
+  .section-header { margin-bottom: 60px; display: flex; flex-direction: column; gap: 15px; position: relative; z-index: 10;}
+  .sub-badge { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: 4px; color: var(--text-sub); border: 1px solid var(--glass-border); padding: 8px 18px; border-radius: 50px; width: max-content; backdrop-filter: blur(10px);}
+  /* Using the Divine Serif font for section titles */
+  .section-title { font-family: 'Playfair Display', serif; font-size: clamp(36px, 5vw, 56px); font-weight: 400; font-style: italic; margin: 0; letter-spacing: -1px; background: var(--gradient-text); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  /* --- GUIDED LAYOUT WRAPPERS --- */
+  .weave-right { display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding-left: 10%; padding-right: 5%;}
+  .weave-left { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding-left: 5%; padding-right: 10%;}
+  .weave-center { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 5%;}
+
+  /* --- ETHOS HERO --- */
+  .ethos-hero { position: relative; z-index: 10; width: 100%; height: 100vh; justify-content: center; }
+  .ethos-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 50px; border: 1px solid var(--glass-border); font-size: 11px; color: var(--text-sub); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 30px; opacity: 0; transform: translateY(20px); animation: fadeUp 1s ease 0.4s forwards; backdrop-filter: blur(10px); }
+  .ethos-badge span { width: 6px; height: 6px; background: var(--gradient-gold); border-radius: 50%; box-shadow: 0 0 10px rgba(251, 191, 36, 0.5);}
+  
+  /* Ancient Wisdom Meets Tech Typography */
+  .hero-title { font-family: 'Playfair Display', serif; font-size: clamp(60px, 14vw, 180px); font-weight: 400; font-style: italic; letter-spacing: -4px; margin: 0; background: var(--gradient-text); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; opacity: 0; transform: translateY(30px); animation: fadeUp 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; pointer-events: none;}
+  
+  .hero-subtitle { font-size: clamp(14px, 2vw, 18px); color: var(--text-muted); margin-top: 20px; font-weight: 300; letter-spacing: 8px; text-transform: uppercase; opacity: 0; animation: fadeUp 1.5s ease 1s forwards; pointer-events: none;}
+  .scroll-indicator { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 15px; opacity: 0; animation: fadeUp 1s ease 1.5s forwards; }
+  .scroll-line { width: 1px; height: 80px; background: linear-gradient(to bottom, var(--text-muted), transparent); animation: scrollLine 2.5s cubic-bezier(0.65, 0, 0.35, 1) infinite; transform-origin: top; }
+
+  /* --- THE PHILOSOPHY --- */
+  .section-philosophy { position: relative; z-index: 10; width: 100%; padding-top: 15vh; padding-bottom: 15vh; background: transparent; }
+  .phil-container { max-width: 800px; }
+  .phil-text { font-size: clamp(28px, 4vw, 46px); font-weight: 300; line-height: 1.4; color: var(--text-read); letter-spacing: -1px; margin: 0; }
+  .phil-highlight { font-family: 'Playfair Display', serif; color: var(--text-main); font-weight: 400; font-style: italic; background: var(--gradient-gold); -webkit-background-clip: text; -webkit-text-fill-color: transparent;}
+
+  /* --- THE SCROLL-LOCKED MANIFESTO (THE TAPESTRY) --- */
+  .manifesto-wrapper { position: relative; z-index: 10; width: 100%; height: 200vh; background: transparent; }
+  .manifesto-sticky { position: sticky; top: 0; width: 100%; height: 100vh; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+  .manifesto-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.1); transition: opacity 0.1s linear, transform 0.1s linear; z-index: 1; filter: saturate(1.2) hue-rotate(10deg); }
+  .manifesto-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); opacity: 1; z-index: 2; transition: opacity 0.1s linear; }
+  .manifesto-text-container { position: relative; z-index: 3; display: flex; flex-direction: column; width: 100%; max-width: 1400px; padding: 0 5%; }
+  
+  .m-line { font-family: 'Playfair Display', serif; font-size: clamp(40px, 8vw, 110px); font-weight: 400; font-style: italic; line-height: 1.1; letter-spacing: -2px; color: var(--text-main); white-space: nowrap; will-change: transform, opacity; transition: transform 0.1s linear, opacity 0.1s linear; }
+  .m-1 { transform: translateX(-150px); opacity: 0.1; }
+  .m-2 { font-family: 'Inter', sans-serif; font-style: normal; font-weight: 300; letter-spacing: -3px; transform: translateX(150px); opacity: 0.1; text-align: right; color: var(--text-sub); }
+  .m-3 { transform: translateX(-150px); opacity: 0.1; margin-top: 10px;}
+
+  /* --- THE MONOLITH PILLARS --- */
+  .section-pillars { position: relative; z-index: 10; width: 100%; padding-top: 10vh; padding-bottom: 10vh; background: transparent; }
+  .pillars-container { width: 100%; max-width: 1400px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; perspective: 2000px; margin: 0 auto;}
+  
+  .pillar-card { 
+    position: relative; height: 600px; border-radius: 20px; border: 1px solid var(--glass-border); 
+    background: var(--card-bg); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px; 
+    transform-style: preserve-3d; transition: border-color 0.4s ease, box-shadow 0.4s ease; 
+    backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+  }
+  .pillar-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; opacity: 0.2; transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 80%); mask-image: linear-gradient(to bottom, transparent 0%, black 80%); filter: grayscale(50%) contrast(1.2);}
+  .pillar-content { position: relative; z-index: 3; transform: translateZ(40px); transition: transform 0.5s ease; text-align: left; align-items: flex-start;}
+  .p-num { font-size: 11px; color: var(--text-sub); letter-spacing: 4px; margin-bottom: 20px; display: block; font-weight: 500; }
+  .pillar-card h3 { font-family: 'Playfair Display', serif; font-size: 36px; font-weight: 400; font-style: italic; color: var(--text-main); margin: 0 0 15px 0; letter-spacing: -1px; }
+  .pillar-card p { font-size: 14px; line-height: 1.6; color: var(--text-muted); margin: 0; font-weight: 300;}
+
+  @media (hover: hover) and (pointer: fine) {
+    .pillar-card:hover { border-color: rgba(255,255,255,0.3); box-shadow: 0 40px 80px rgba(0,0,0,0.5); }
+    .pillar-card:hover .pillar-bg { opacity: 0.6; transform: scale(1.08) translateZ(20px); filter: grayscale(0%) brightness(1.2); }
+    .pillar-card:hover .pillar-content { transform: translateZ(80px); }
+    body.light-mode .pillar-card:hover { border-color: rgba(0,0,0,0.3); box-shadow: 0 30px 60px rgba(0,0,0,0.1); }
+  }
+
+  /* --- METRICS GRID --- */
+  .section-metrics { position: relative; z-index: 10; width: 100%; padding-top: 10vh; padding-bottom: 10vh; }
+  .metrics-grid { width: 100%; max-width: 800px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .metric-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 20px; padding: 50px 30px; text-align: left; transition: background 0.4s ease; backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);}
+  .metric-card:hover { background: var(--card-bg); border-color: rgba(255,255,255,0.2); }
+  body.light-mode .metric-card:hover { border-color: rgba(0,0,0,0.2); }
+  .m-val { font-family: 'Playfair Display', serif; font-style: italic; font-size: 64px; font-weight: 400; color: var(--text-main); margin: 0 0 5px 0; letter-spacing: -2px; line-height: 1;}
+  .m-label { font-size: 12px; text-transform: uppercase; letter-spacing: 3px; color: var(--text-muted); margin: 0; }
+
+  /* --- THE GENESIS CORE CTA --- */
+  .section-genesis { position: relative; z-index: 10; width: 100%; padding: 20vh 5% 15vh 5%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden; }
+  
+  .genesis-wrapper { position: relative; width: 350px; height: 350px; display: flex; justify-content: center; align-items: center; margin-bottom: 60px; cursor: none; }
+  .g-ring { position: absolute; border: 1px solid rgba(255,255,255,0.1); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; animation: morph 12s linear infinite; transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none;}
+  
+  /* Intricate Mandala Rings */
+  .g-ring-1 { width: 100%; height: 100%; animation-duration: 20s; border-color: rgba(255,255,255,0.05); }
+  .g-ring-2 { width: 85%; height: 85%; animation-duration: 15s; animation-direction: reverse; border-color: rgba(255,255,255,0.1); border-width: 2px;}
+  .g-ring-3 { width: 70%; height: 70%; animation-duration: 10s; border-color: rgba(255,255,255,0.15); border-style: dashed;}
+  .g-ring-4 { width: 55%; height: 55%; animation-duration: 8s; animation-direction: reverse; border-color: rgba(255,255,255,0.2); }
+  
+  .g-core { position: absolute; width: 15%; height: 15%; background: var(--text-main); border-radius: 50%; box-shadow: 0 0 60px rgba(255,255,255,0.4); animation: pulseCore 4s ease-in-out infinite alternate; transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.8s; pointer-events: none;}
+
+  /* Hover expands the mandala like a blooming lotus */
+  .genesis-wrapper:hover .g-ring-1 { transform: scale(1.1) rotate(45deg); border-color: rgba(251, 191, 36, 0.2); }
+  .genesis-wrapper:hover .g-ring-2 { transform: scale(1.2) rotate(-45deg); border-color: rgba(251, 191, 36, 0.3); }
+  .genesis-wrapper:hover .g-ring-3 { transform: scale(1.3) rotate(90deg); border-color: rgba(74, 222, 128, 0.4); }
+  .genesis-wrapper:hover .g-ring-4 { transform: scale(1.4) rotate(-90deg); border-color: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 30px rgba(255,255,255,0.2);}
+  .genesis-wrapper:hover .g-core { transform: scale(2); box-shadow: 0 0 120px rgba(255,255,255,1), 0 0 40px rgba(74, 222, 128, 0.8); background: #fff;}
+  
+  body.light-mode .g-ring { border-color: rgba(0,0,0,0.1); }
+  body.light-mode .g-core { background: #000; box-shadow: 0 0 50px rgba(0,0,0,0.3); }
+  body.light-mode .genesis-wrapper:hover .g-core { box-shadow: 0 0 100px rgba(0,0,0,0.6); background:#000;}
+
+  /* Supernova Click Animation */
+  .genesis-wrapper.clicked .g-ring { animation: implode 1s cubic-bezier(0.5, 0, 0.2, 1) forwards !important; }
+  .genesis-wrapper.clicked .g-core { animation: supernova 1.5s cubic-bezier(0.7, 0, 0.3, 1) forwards !important; }
+
+  @keyframes implode { 0% { transform: scale(1) rotate(0deg); opacity: 1; } 100% { transform: scale(0) rotate(1080deg); opacity: 0; border-width: 10px; } }
+  @keyframes supernova { 0% { transform: scale(2); opacity: 1; background: #fff; } 40% { transform: scale(0.1); opacity: 1; background: #fff; box-shadow: 0 0 150px #fff, 0 0 300px #fbbf24; } 100% { transform: scale(100); opacity: 0; background: #fff; box-shadow: 0 0 0px transparent; } }
+
+  .genesis-title { font-family: 'Playfair Display', serif; font-size: clamp(40px, 8vw, 90px); font-weight: 400; font-style: italic; letter-spacing: -2px; margin: 0 0 50px 0; background: var(--gradient-text); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .genesis-btn { display: inline-block; padding: 20px 50px; border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 50px; text-transform: uppercase; letter-spacing: 4px; font-size: 11px; font-weight: 500; text-decoration: none; transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); position: relative; overflow: hidden; z-index: 1; background: var(--glass-bg); backdrop-filter: blur(10px);}
+  .genesis-btn::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--text-main); transform: translateY(100%); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); z-index: -1; }
+  .genesis-btn:hover { color: var(--bg-color); border-color: transparent; letter-spacing: 6px;}
+  .genesis-btn:hover::before { transform: translateY(0); }
+  body.light-mode .genesis-btn { border-color: rgba(0,0,0,0.2); color: #000; }
+  body.light-mode .genesis-btn::before { background: #000; }
+  body.light-mode .genesis-btn:hover { color: #fff; }
+
+  /* --- FOOTER --- */
+  .section-footer { position: relative; z-index: 20; width: 100%; padding: 80px 5% 40px 5%; border-top: 1px solid var(--glass-border); font-size: 12px; color: var(--text-sub); background: var(--bg-color); transition: background 0.4s ease;}
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 60px; }
+  .footer-brand h4 { font-size: 18px; color: var(--text-main); margin: 0 0 20px 0; font-weight: 500; letter-spacing: -0.5px; }
+  .footer-col h5 { color: var(--text-main); margin: 0 0 20px 0; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
+  .footer-col ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  .footer-col a { color: var(--text-sub); text-decoration: none; transition: color 0.3s; }
+  .footer-col a:hover { color: var(--text-main); }
+  .footer-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 40px; border-top: 1px solid var(--glass-border); }
+  .social-link { color: var(--text-main); text-decoration: none; font-weight: 500; }
+
+  /* Animations */
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes slideDown { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes scrollLine { 0% { transform: scaleY(0); transform-origin: top; } 40% { transform: scaleY(1); transform-origin: top; } 60% { transform: scaleY(1); transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+  @keyframes morph { 0% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; transform: rotate(0deg); } 100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: rotate(360deg); } }
+  @keyframes pulseCore { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.1); opacity: 1; } }
+
+  /* --- MOBILE RESPONSIVE OVERRIDES --- */
+  @media (max-width: 1024px) {
+    .pillars-container { grid-template-columns: 1fr; }
+    .pillar-card { height: 450px; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; width: 100%;}
+  }
+  @media (max-width: 900px) {
+    .nav-bar { width: 90%; min-width: 0 !important; padding: 12px 20px; top: 15px;}
+    .menu-group { gap: 15px; }
+    
+    /* Center everything on mobile, disable weaving */
+    .weave-right, .weave-left { justify-content: center; text-align: center; align-items: center; padding: 10vh 5%;}
+    .section-header { align-items: center; text-align: center;}
+    
+    .m-line { white-space: normal; text-align: center !important; }
+    .m-1, .m-2, .m-3 { transform: translateX(0) !important; opacity: 0.2; } 
+    
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: 30px; }
+    .footer-brand { grid-column: span 2; text-align: center; margin-bottom: 20px;}
+    .footer-bottom { flex-direction: column; gap: 20px; text-align: center; }
+    .genesis-wrapper { width: 250px; height: 250px; margin-bottom: 40px;}
+  }
+  @media (max-width: 500px) {
+    .nav-bar { width: 95%; padding: 10px; border-radius: 30px; }
+    .menu-group { gap: 8px; }
+    .menu-item { font-size: 9px; letter-spacing: 0px; padding: 0 2px; }
+    .theme-toggle { width: 16px; height: 16px; margin-left: 2px; }
+    .theme-icon { width: 14px; height: 14px; }
+    .metrics-grid { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; text-align: center;}
+    .footer-brand { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="noise-overlay"></div>
+  <div class="quantum-cursor" id="q-cursor"></div>
+
+  <div class="fixed-layer">
+    <canvas id="loom-canvas"></canvas>
+    <div class="vignette"></div>
+  </div>
+
+  <nav class="nav-bar">
+    <div class="menu-group">
+      <a href="index.html" class="menu-item">Home</a>
+      <a href="work.html" class="menu-item">Work</a>
+      <a href="about.html" class="menu-item active">About</a>
+      <a href="contact.html" class="menu-item">Contact</a>
+    </div>
+    <div class="theme-toggle" id="theme-btn" title="Toggle Light/Dark Mode">
+      <svg class="theme-icon" viewBox="0 0 24 24">
+        <path d="M12 2a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 18a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1zm10-9a1 1 0 0 1-1 1h-2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zM5 12a1 1 0 0 1-1 1H2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zm14.24-6.36a1 1 0 0 1 0 1.42l-1.42 1.42a1 1 0 1 1-1.42-1.42l1.42-1.42a1 1 0 0 1 1.42 0zM7.6 17.8a1 1 0 0 1 0 1.42l-1.42 1.42a1 1 0 0 1-1.42-1.42l1.42-1.42a1 1 0 0 1 1.42 0zm11.66 1.3a1 1 0 0 1-1.42 0l-1.42-1.42a1 1 0 0 1 1.42-1.42l1.42 1.42a1 1 0 0 1 0 1.42zM6.18 4.76a1 1 0 0 1 1.42 0l1.42 1.42a1 1 0 0 1-1.42 1.42L6.18 6.18a1 1 0 0 1 0-1.42zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/>
+      </svg>
+    </div>
+  </nav>
+
+  <section class="ethos-hero weave-center">
+    <div class="ethos-badge"><span></span> The Ethos</div>
+    <h1 class="hero-title" id="scramble-hero" data-value="ORCHESTRATE">_/-[+]-\_>|</h1>
+    <p class="hero-subtitle">The rhythm of intelligence.</p>
+    <div class="scroll-indicator"><div class="scroll-line"></div></div>
+  </section>
+
+  <section class="section-philosophy weave-right">
+    <div class="phil-container">
+      <h2 class="phil-text">
+        The digital landscape is choked by rigid, static infrastructure. At Calyx AI, we engineer platforms with <span class="phil-highlight">harmonic plasticity</span>—systems designed to tune, scale, and resonate intuitively alongside human ambition.
+      </h2>
+    </div>
+  </section>
+
+  <section class="manifesto-wrapper" id="manifesto-trigger">
+    <div class="manifesto-sticky">
+      <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1600&auto=format&fit=crop" class="manifesto-bg" id="m-bg" alt="Abstract Waves">
+      <div class="manifesto-overlay" id="m-overlay"></div>
+      <div class="manifesto-text-container">
+        <div class="m-line m-1" id="m-line1">We do not just write code.</div>
+        <div class="m-line m-2" id="m-line2">We weave the architecture</div>
+        <div class="m-line m-3" id="m-line3">of organic intelligence.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-pillars weave-left">
+    <div class="section-header">
+      <span class="sub-badge">01 // The Architecture</span>
+      <h2 class="section-title">Core Resonators</h2>
+    </div>
+    <div class="pillars-container">
+      <div class="pillar-card">
+        <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=800&auto=format&fit=crop" class="pillar-bg" alt="Nodes">
+        <div class="pillar-content">
+          <span class="p-num">01</span>
+          <h3>Sympathetic Logic</h3>
+          <p>Static databases are a relic of the past. Our models are built on principles of neural plasticity, adapting and re-routing based on environmental frequencies.</p>
+        </div>
+      </div>
+      <div class="pillar-card">
+        <img src="https://images.unsplash.com/photo-1634152962476-4b8a00e1915c?q=80&w=800&auto=format&fit=crop" class="pillar-bg" alt="Flow">
+        <div class="pillar-content">
+          <span class="p-num">02</span>
+          <h3>Frictionless Flow</h3>
+          <p>A digital ecosystem must breathe. We strip away latency, engineering interfaces that feel less like software and more like a perfectly tuned instrument.</p>
+        </div>
+      </div>
+      <div class="pillar-card">
+        <img src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?q=80&w=800&auto=format&fit=crop" class="pillar-bg" alt="Core">
+        <div class="pillar-content">
+          <span class="p-num">03</span>
+          <h3>Unbound Scale</h3>
+          <p>Growth should never break the rhythm. We architect enterprise-grade infrastructures designed to expand organically without compromising harmonic integrity.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-metrics weave-right">
+    <div style="width: 100%; max-width: 800px;">
+        <div class="section-header" style="align-items: flex-end; text-align: right;">
+          <span class="sub-badge">02 // The Output</span>
+          <h2 class="section-title">Engineered for Amplitude</h2>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card"><p class="m-val"><0.1s</p><p class="m-label">Harmonic Latency</p></div>
+          <div class="metric-card"><p class="m-val">99.9%</p><p class="m-label">Signal Uptime</p></div>
+          <div class="metric-card"><p class="m-val">O.A.S.I.S</p><p class="m-label">Proprietary Engine</p></div>
+          <div class="metric-card"><p class="m-val">∞</p><p class="m-label">Resonance</p></div>
+        </div>
+    </div>
+  </section>
+
+  <section class="section-genesis weave-center" id="contact">
+    <div class="genesis-wrapper" id="genesis-trigger">
+      
+      <div class="g-text-ring">
+        <svg viewBox="0 0 100 100">
+          <path id="circlePath" d="M 50, 50 m -45, 0 a 45,45 0 1,1 90,0 a 45,45 0 1,1 -90,0" fill="none" />
+          <text font-family="Inter" font-size="7.5" font-weight="500" letter-spacing="2.6" fill="currentColor">
+            <textPath href="#circlePath">
+              • CLICK TO IGNITE CORE • SYSTEM READY
+            </textPath>
+          </text>
+        </svg>
+      </div>
+
+      <div class="g-ring g-ring-1"></div>
+      <div class="g-ring g-ring-2"></div>
+      <div class="g-ring g-ring-3"></div>
+      <div class="g-ring g-ring-4"></div>
+      <div class="g-core"></div>
+    </div>
+    <h2 class="genesis-title">Awaken The Core</h2>
+    <a href="contact.html" class="genesis-btn" id="genesis-btn">Initiate Genesis</a>
+  </section>
+
+  <footer class="section-footer">
+    <div class="footer-grid">
+      <div class="footer-brand"><h4>Calyx AI</h4><p>Pioneering the next generation of digital interfaces.</p></div>
+      <div class="footer-col"><h5>Sitemap</h5>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="work.html">Work</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </div>
+      <div class="footer-col"><h5>Socials</h5>
+        <ul>
+          <li><a href="#">LinkedIn</a></li>
+          <li><a href="#">Twitter</a></li>
+        </ul>
+      </div>
+      <div class="footer-col"><h5>System</h5>
+        <ul>
+          <li><a href="contact.html">Initiate Protocol</a></li>
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Calyx AI. Sanket Shinde.</span>
+      <div class="social-icons"><a href="mailto:founder@calyxai.com" class="social-link">founder@calyxai.com</a></div>
+    </div>
+  </footer>
+
+<script>
+// --- QUANTUM LENS CURSOR ---
+const cursor = document.getElementById('q-cursor');
+const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+let mouseX = window.innerWidth / 2; let mouseY = window.innerHeight / 2;
+let cursorInitialized = false;
+
+if (!isTouchDevice && cursor) {
+  let cursorX = mouseX; let cursorY = mouseY;
+  
+  window.addEventListener('mousemove', (e) => { 
+    mouseX = e.clientX; mouseY = e.clientY; 
+    
+    // Only activate the custom cursor once the mouse actually moves
+    if(!cursorInitialized) {
+        document.body.classList.add('custom-cursor-active');
+        cursor.classList.add('active');
+        cursorX = mouseX;
+        cursorY = mouseY;
+        renderCursor();
+        cursorInitialized = true;
+    }
+  });
+  
+  const clickables = document.querySelectorAll('a, button, .menu-item, .pillar-card, .metric-card');
+  clickables.forEach(el => {
+    el.addEventListener('mouseenter', () => { 
+        cursor.style.width = '80px'; cursor.style.height = '80px'; 
+        cursor.style.background = 'transparent'; cursor.style.borderWidth = '2px';
+    });
+    el.addEventListener('mouseleave', () => { 
+        cursor.style.width = '20px'; cursor.style.height = '20px'; 
+        cursor.style.background = 'white'; cursor.style.borderWidth = '1px';
+    });
+  });
+
+  // Specifically target the Genesis Core for the "CLICK" command
+  const genesisTrigger = document.getElementById('genesis-trigger');
+  if(genesisTrigger) {
+      genesisTrigger.addEventListener('mouseenter', () => { 
+          cursor.style.width = '80px'; cursor.style.height = '80px'; 
+          cursor.style.background = 'transparent'; cursor.style.borderWidth = '2px';
+          cursor.classList.add('cursor-click');
+      });
+      genesisTrigger.addEventListener('mouseleave', () => { 
+          cursor.style.width = '20px'; cursor.style.height = '20px'; 
+          cursor.style.background = 'white'; cursor.style.borderWidth = '1px';
+          cursor.classList.remove('cursor-click');
+      });
+  }
+
+  function renderCursor() {
+    cursorX += (mouseX - cursorX) * 0.15; 
+    cursorY += (mouseY - cursorY) * 0.15;
+    cursor.style.transform = `translate(${cursorX}px, ${cursorY}px)`;
+    requestAnimationFrame(renderCursor);
+  }
+}
+
+// --- THEME TOGGLE LOGIC ---
+const themeBtn = document.getElementById('theme-btn');
+themeBtn.addEventListener('click', () => { 
+  document.body.classList.toggle('light-mode'); 
+});
+
+// --- THE LOOM OF CREATION (CONVERGING 6-STRING) ---
+const canvas = document.getElementById('loom-canvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+const NUM_STRINGS = 6;
+let stringSpacing = 15;
+
+let deflections = [];
+const DEFLECTION_RESOLUTION = 20; 
+let totalPoints = 0;
+let documentHeight = 0;
+
+function initCanvas() {
+  width = window.innerWidth; 
+  height = window.innerHeight;
+  // Calculate total scrollable document height to map the convergence
+  documentHeight = Math.max(document.body.scrollHeight, document.body.offsetHeight, document.documentElement.clientHeight, document.documentElement.scrollHeight, document.documentElement.offsetHeight);
+  
+  canvas.width = width; canvas.height = height;
+  stringSpacing = width < 900 ? 8 : 16; 
+  
+  totalPoints = Math.ceil(height / DEFLECTION_RESOLUTION) + 2;
+  deflections = new Array(totalPoints).fill(0);
+}
+
+window.addEventListener('resize', initCanvas);
+window.addEventListener('load', initCanvas); 
+initCanvas();
+
+let currentScrollY = window.scrollY;
+
+function loopCanvas() {
+  ctx.clearRect(0, 0, width, height);
+  currentScrollY += (window.scrollY - currentScrollY) * 0.1;
+  
+  const isLightMode = document.body.classList.contains('light-mode');
+  const baseColor = isLightMode ? '0,0,0' : '255,255,255';
+  
+  let scrollPercent = Math.min(1, currentScrollY / (documentHeight - height));
+  let glowR = isLightMode ? 0 : 74 + (177 * scrollPercent); 
+  let glowG = isLightMode ? 100 : 222 - (31 * scrollPercent); 
+  let glowB = isLightMode ? 255 : 128 - (92 * scrollPercent); 
+  const glowColor = `rgb(${glowR}, ${glowG}, ${glowB})`;
+
+  for(let i = 0; i < totalPoints; i++) {
+     let screenY = i * DEFLECTION_RESOLUTION;
+     let distY = Math.abs(mouseY - screenY);
+     
+     if(distY < 150 && !isTouchDevice) {
+         let absY = screenY + currentScrollY;
+         let progress = absY / documentHeight;
+         let amplitudeMultiplier = Math.sin(progress * Math.PI); 
+         let waveX = width/2 + Math.sin(absY * 0.0015) * (width * 0.4) * amplitudeMultiplier;
+         
+         let distX = mouseX - waveX;
+         if(Math.abs(distX) < 150) {
+             let force = (150 - distY) / 150;
+             let pullX = (150 - Math.abs(distX)) / 150;
+             deflections[i] += (distX * force * pullX * 0.15); 
+         }
+     }
+     deflections[i] -= deflections[i] * 0.08; 
+     deflections[i] *= 0.9; 
+  }
+
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  for (let s = 0; s < NUM_STRINGS; s++) {
+      ctx.beginPath();
+      let maxDeflection = 0;
+
+      for(let y = 0; y < height; y += 10) {
+          let absY = y + currentScrollY;
+          let progress = Math.min(1, absY / (documentHeight - 200)); 
+          let convergenceFactor = Math.pow(1 - progress, 1.5); 
+          let currentSpacing = stringSpacing * convergenceFactor;
+          let offsetX = (s - (NUM_STRINGS - 1) / 2) * currentSpacing;
+          let amplitudeMultiplier = Math.sin(progress * Math.PI); 
+          let waveX = width/2 + Math.sin(absY * 0.0015) * (width * 0.4) * amplitudeMultiplier;
+          
+          let dIndex = Math.floor(y / DEFLECTION_RESOLUTION);
+          let localDeflection = deflections[dIndex] || 0;
+          if(Math.abs(localDeflection) > maxDeflection) maxDeflection = Math.abs(localDeflection);
+
+          let finalX = waveX + offsetX + localDeflection;
+          if (y === 0) ctx.moveTo(finalX, y); else ctx.lineTo(finalX, y);
+      }
+
+      let glowIntensity = Math.min(1, maxDeflection / 20);
+      
+      // BOOSTED BASELINE VISIBILITY 
+      let baseAlpha = 0.2 + (scrollPercent * 0.15); 
+      let finalAlpha = baseAlpha + (glowIntensity * 0.8);
+      
+      ctx.strokeStyle = `rgba(${baseColor}, ${finalAlpha})`;
+      
+      // BOOSTED BASELINE THICKNESS
+      ctx.lineWidth = 1.5 + (scrollPercent * 1.5) + (glowIntensity * 2);
+      
+      if(glowIntensity > 0.1 || scrollPercent > 0.8) {
+          let shadowIntensity = Math.max(glowIntensity * 15, (scrollPercent - 0.8) * 50);
+          ctx.shadowBlur = shadowIntensity; ctx.shadowColor = glowColor;
+      } else { ctx.shadowBlur = 0; }
+      ctx.stroke();
+  }
+  requestAnimationFrame(loopCanvas);
+}
+setTimeout(loopCanvas, 100);
+
+// --- SCROLL-LOCKED MANIFESTO LOGIC ---
+const manifestoWrapper = document.getElementById('manifesto-trigger');
+const l1 = document.getElementById('m-line1');
+const l2 = document.getElementById('m-line2');
+const l3 = document.getElementById('m-line3');
+const mBg = document.getElementById('m-bg');
+const mOverlay = document.getElementById('m-overlay');
+const isMobileScreen = window.innerWidth < 900;
+
+window.addEventListener('scroll', () => {
+  if(!manifestoWrapper || isMobileScreen) return; 
+  const rect = manifestoWrapper.getBoundingClientRect();
+  let progress = -rect.top / (rect.height - window.innerHeight);
+  progress = Math.max(0, Math.min(1, progress)); 
+
+  let textProg = Math.min(1, progress / 0.5);
+  l1.style.transform = `translateX(${ -150 + (textProg * 150) }px)`;
+  l1.style.opacity = 0.1 + (textProg * 0.9);
+  
+  l2.style.transform = `translateX(${ 150 - (textProg * 150) }px)`;
+  l2.style.opacity = 0.1 + (textProg * 0.9);
+  if(textProg > 0.9) l2.style.color = 'var(--text-main)'; else l2.style.color = 'var(--text-sub)';
+  
+  l3.style.transform = `translateX(${ -150 + (textProg * 150) }px)`;
+  l3.style.opacity = 0.1 + (textProg * 0.9);
+
+  let bgProg = 0;
+  if (progress > 0.4) { bgProg = Math.min(1, (progress - 0.4) / 0.6); }
+  mBg.style.opacity = bgProg * 0.4; 
+  mBg.style.transform = `scale(${ 1.1 - (bgProg * 0.1) })`;
+  mOverlay.style.opacity = 1 - (bgProg * 0.5); 
+});
+
+if (isMobileScreen && manifestoWrapper) {
+   const mObserver = new IntersectionObserver((entries) => {
+      if(entries[0].isIntersecting) {
+         l1.style.opacity = 1; l2.style.opacity = 1; l3.style.opacity = 1;
+         l2.style.color = 'var(--text-main)';
+      }
+   }, {threshold: 0.3});
+   mObserver.observe(manifestoWrapper);
+}
+
+// --- 3D MONOLITH PILLAR LOGIC ---
+if (!isTouchDevice) {
+  const pillars = document.querySelectorAll('.pillar-card');
+  pillars.forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left; const y = e.clientY - rect.top;
+      const centerX = rect.width / 2; const centerY = rect.height / 2;
+      const rotateX = ((y - centerY) / centerY) * -5; 
+      const rotateY = ((x - centerX) / centerX) * 5;
+      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+      card.style.transition = 'transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.4s ease, box-shadow 0.4s ease';
+    });
+    card.addEventListener('mouseenter', () => {
+      card.style.transition = 'transform 0.1s ease-out, border-color 0.4s ease, box-shadow 0.4s ease';
+    });
+  });
+}
+
+// --- SENTIENT TEXT DECRYPTION ON LOAD ---
+window.onload = () => {
+  initCanvas(); // Recalculate heights once loaded
+  const heroText = document.getElementById('scramble-hero');
+  if(!heroText) return;
+  const originalText = heroText.getAttribute('data-value');
+  const chars = "!<>-_\\/[]{}—=+*^?#_01";
+  let iteration = 0;
+  setTimeout(() => {
+    const interval = setInterval(() => {
+      heroText.innerText = originalText.split("").map((letter, index) => {
+        if(index < iteration) { return originalText[index]; }
+        return chars[Math.floor(Math.random() * chars.length)];
+      }).join("");
+      if(iteration >= originalText.length){ clearInterval(interval); }
+      iteration += 1/4; 
+    }, 40);
+  }, 400);
+};
+
+// --- THE SUPERNOVA CLICK EVENT (GENESIS CORE) ---
+const genesisBtn = document.getElementById('genesis-btn');
+const genesisWrapper = document.getElementById('genesis-trigger');
+
+if (genesisBtn && genesisWrapper) {
+  const triggerGenesis = (e) => {
+    if(e) e.preventDefault();
+    if(genesisWrapper.classList.contains('clicked')) return;
+    
+    genesisWrapper.classList.add('clicked');
+    if(cursor) cursor.style.opacity = '0';
+
+    setTimeout(() => {
+      window.location.href = genesisBtn.href;
+      setTimeout(() => {
+        genesisWrapper.classList.remove('clicked');
+        if(cursor) cursor.style.opacity = '1';
+      }, 1000);
+    }, 1000); 
+  };
+  genesisBtn.addEventListener('click', triggerGenesis);
+  genesisWrapper.addEventListener('click', triggerGenesis);
+}
+</script>
+</body>
+</html>
