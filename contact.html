@@ -569,7 +569,7 @@ backBtn.addEventListener('click', (e) => {
 });
 
 
-// --- THE CONVERSATIONAL FORM LOGIC ---
+// --- THE CONVERSATIONAL FORM LOGIC & API INTEGRATION ---
 const questions = [
   { id: 'name', prompt: "Identity protocol initiated. Who are we speaking with?", placeholder: "Your full name", type: "text" },
   { id: 'email', prompt: "Acknowledge identity. What is your transmission frequency?", placeholder: "Email address", type: "email" },
@@ -663,15 +663,37 @@ function finishForm() {
   setTimeout(() => {
     successState.style.opacity = '1';
     successState.style.transform = 'translateY(0)';
-    
-    const subject = encodeURIComponent(`Calyx AI Inquiry from ${answers.name}`);
-    const body = encodeURIComponent(`Name: ${answers.name}\nCompany: ${answers.company}\nEmail: ${answers.email}\nObjective: ${userIntent}\n\nDetails:\n${answers.message}`);
-    
-    setTimeout(() => {
-        window.location.href = `mailto:founder@calyxai.com?subject=${subject}&body=${body}`;
-    }, 2000);
-
   }, 100);
+
+  // --- SILENT BACKEND API CALL (WEB3FORMS) ---
+  const formData = new FormData();
+  
+  // 1. GET YOUR FREE KEY FROM Web3Forms.com
+  // 2. PASTE IT BELOW INSIDE THE QUOTES
+  formData.append("access_key", "a6e0887c-5e6e-4805-834a-f099df490c84");
+  
+  formData.append("subject", `New Calyx AI Lead: ${userIntent}`);
+  formData.append("name", answers.name);
+  formData.append("email", answers.email);
+  formData.append("company", answers.company);
+  formData.append("message", `Objective: ${userIntent}\n\nDetails:\n${answers.message}`);
+
+  fetch("https://api.web3forms.com/submit", {
+    method: "POST",
+    body: formData
+  })
+  .then(async (response) => {
+    let json = await response.json();
+    if (response.status == 200) {
+      console.log("Transmission successful:", json);
+      // Data sent successfully, user sees the success screen.
+    } else {
+      console.log("Transmission failed:", json);
+    }
+  })
+  .catch(error => {
+    console.log("Error:", error);
+  });
 }
 
 submitBtn.addEventListener('click', handleNext);
